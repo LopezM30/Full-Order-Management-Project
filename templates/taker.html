@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Order Writer</title>
+    
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f6f7; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        
+        input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; box-sizing: border-box; }
+        label { font-weight: bold; display: block; margin-top: 10px; }
+        
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        
+        .btn-green { background: #27ae60; color: white; padding: 15px; width: 100%; border: none; cursor: pointer; font-size: 1.2rem; margin-top: 20px; }
+        .btn-blue { background: #3498db; color: white; padding: 10px; border: none; cursor: pointer; width: 100%; }
+        .btn-red { background: #c0392b; color: white; border: none; padding: 5px 10px; cursor: pointer; }
+        
+        /* Fix for Autocomplete z-index */
+        .ui-autocomplete { z-index: 1000; max-height: 200px; overflow-y: auto; background: white; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="/dashboard">← Back</a>
+    <h1>Write New Order</h1>
+
+    <label>Customer Name:</label>
+    <input type="text" id="customer-search" placeholder="Type 'Turner's' or 'Dick's'...">
+    
+    <hr>
+
+    <label>Find Product:</label>
+    <input type="text" id="product-search" placeholder="Type SKU or Name...">
+    <input type="hidden" id="selected-sku">
+
+    <div style="display: flex; gap: 10px;">
+        <div style="flex: 1;">
+            <label>Qty:</label>
+            <input type="number" id="qty-input" value="1" min="1">
+        </div>
+        <div style="flex: 1; display: flex; align-items: flex-end;">
+            <button class="btn-blue" onclick="addItem()">+ Add Item</button>
+        </div>
+    </div>
+
+    <table id="cart-table">
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Remove</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <button class="btn-green" onclick="submitOrder()">Submit Order</button>
+</div>
+
+<script>
+    // --- 1. SETUP CUSTOMER SEARCH ---
+    $("#customer-search").autocomplete({
+        source: "/search_customers",
+        minLength: 2,
+        select: function(event, ui) {
+            console.log("Selected: " + ui.item.label);
+        }
+    });
+
+    // --- 2. SETUP PRODUCT SEARCH ---
+    $("#product-search").autocomplete({
+        source: function(request, response) {
+            $.ajax({
+                url: "/search_products",
+                data: { term: request.term },
+                success: function(data) {
+                    response(data.map(item => ({
+                        label: item.label + " ($" + item.price + ")",
+                        value: item.label,
+                        sku: item.sku
+                    })));
+                }
+            });
+        },
+        minLength: 2,
+        select: function(event, ui) {
+            $("#selected-sku").val(ui.item.sku);
+        }
+    });
+
+    // --- 3. CART LOGIC ---
+    let cart = [];
+
+    function addItem() {
+        let sku = $("#selected-sku").val();
+        let name = $("#product-search").val();
+        let qty = $("#qty-input").val();
+
+        if(!sku) { alert("Please select a product from the list!"); return; }
+
+        cart.push({ sku: sku, quantity: qty });
+
+        $("#cart-table tbody").append(`
+            <tr>
+                <td>${sku}</td>
+                <td>${name}</td>
+                <td>${qty}</td>
+                <td><button class="btn-red" onclick="removeRow(this)">X</button></td>
+            </tr>
+        `);
+        
+        // Reset Inputs
+        $("#product-search").val('');
+        $("#selected-sku").val('');
+        $("#qty-input").val(1);
+    }
+
+    function removeRow(btn) {
+        $(btn).closest("tr").remove();
+    }
+
+    function submitOrder() {
+        let custName = $("#customer-search").val();
+        
+        if(!custName || cart.length === 0) {
+            alert("Please select a customer and add items.");
+            return;
+        }
+
+        fetch('/submit_order', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                customer_name: custName,
+                items: cart
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.status === 'success') {
+                window.location.href = "/picking_list";
+            } else {
+                alert("Error: " + data.message);
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Packing & QC</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: sans-serif; background: #ecf0f1; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .order-card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 30px; border-radius: 10px; width: 95%; max-width: 800px; max-height: 85vh; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 12px; text-align: left; }
+        .ship-btn { background: #27ae60; color: white; border: none; padding: 15px 30px; border-radius: 5px; width: 100%; font-size: 1.2em; margin-top: 20px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>📦 Packing & QC</h2>
+            <a href="/" style="text-decoration:none; color:#7f8c8d;">Back to Hub</a>
+        </div>
+        <div id="packing-list">Loading orders ready for QC...</div>
+    </div>
+
+    <div id="qc-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="order-title" style="margin-top:0;">Order Details</h2>
+            <div id="item-list"></div>
+            <button class="ship-btn" onclick="shipOrder()">Verify & Ship Order</button>
+            <button onclick="closeModal()" style="width:100%; background:none; border:none; color:#95a5a6; margin-top:10px; cursor:pointer;">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        let currentPO = null;
+
+        async function loadPackingOrders() {
+            const res = await fetch('/api/orders?status=PICKING');
+            const orders = await res.json();
+            const list = document.getElementById('packing-list');
+            list.innerHTML = orders.length ? '' : 'No orders ready for packing.';
+            orders.forEach(o => {
+                const div = document.createElement('div');
+                div.className = 'order-card';
+                div.onclick = () => openQC(o.po_number);
+                div.innerHTML = `<div><b>PO #${o.po_number}</b><br><span style="color:#555;">${o.customer_name}</span></div>`;
+                list.appendChild(div);
+            });
+        }
+
+        async function openQC(po) {
+            currentPO = po;
+            const res = await fetch(`/api/orders/${po}`);
+            const items = await res.json();
+            document.getElementById('order-title').innerText = "QC Verification: PO #" + po;
+            
+            let html = '<table><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th>In Box?</th></tr></thead><tbody>';
+            items.forEach(i => {
+                // Store the item ID in the checkbox data attribute
+                html += `<tr>
+                    <td style="font-weight:bold;">${i.sku}</td>
+                    <td style="color:#555;">${i.description}</td>
+                    <td>${i.quantity}</td>
+                    <td><input type="checkbox" class="qc-check" data-id="${i.id}" style="width:25px; height:25px;"></td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            
+            document.getElementById('item-list').innerHTML = html;
+            document.getElementById('qc-modal').style.display = 'flex';
+        }
+
+        async function shipOrder() {
+            // Collect IDs of all CHECKED items
+            const checkboxes = document.querySelectorAll('.qc-check');
+            const checkedIds = [];
+            checkboxes.forEach(cb => {
+                if (cb.checked) checkedIds.push(cb.getAttribute('data-id'));
+            });
+
+            const res = await fetch('/api/orders/update_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    po_number: currentPO, 
+                    status: 'SHIPPED',
+                    checked_ids: checkedIds 
+                })
+            });
+
+            if (res.ok) {
+                alert("Order Shipped. Unchecked items sent to Downstock!");
+                closeModal();
+                loadPackingOrders();
+            }
+        }
+
+        function closeModal() { document.getElementById('qc-modal').style.display = 'none'; }
+        loadPackingOrders();
+    </script>
+</body>
+</html>

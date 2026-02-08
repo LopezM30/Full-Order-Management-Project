@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Picking Queue</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background-color: #f4f6f7; padding: 20px; }
+        .nav-bar { margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #2c3e50; font-weight: bold; font-size: 1.2rem; }
+        h1 { color: #e67e22; }
+
+        /* Card Styling */
+        .order-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid #e67e22;
+        }
+
+        .order-info h2 { margin: 0 0 5px 0; font-size: 1.3rem; }
+        .order-info p { margin: 0; color: #7f8c8d; }
+
+        .btn-pick {
+            background-color: #e67e22;
+            color: white;
+            text-decoration: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: background 0.2s;
+        }
+        .btn-pick:hover { background-color: #d35400; }
+        
+        .empty-message { text-align: center; color: #95a5a6; margin-top: 50px; font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+    <div class="nav-bar">
+        <a href="/dashboard" class="btn-back">← Back to Hub</a>
+    </div>
+
+    <h1>Picking Queue</h1>
+
+    {% if orders %}
+        {% for order in orders %}
+        <div class="order-card">
+            <div class="order-info">
+                <h2>Order #{{ order.order_id }} - {{ order.customer_name }}</h2>
+                <p>Date: {{ order.created_at }}</p>
+                <p><strong>{{ order.item_count }} Items</strong> to pick</p>
+            </div>
+            
+            <a href="/picking/{{ order.order_id }}" class="btn-pick">
+                START PICK &rarr;
+            </a>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-message">
+            <p>All caught up! No open orders.</p>
+        </div>
+    {% endif %}
+
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manufacturing Queue</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; padding: 20px; background: #2c3e50; color: white; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; color: #333; padding: 20px; border-radius: 8px; }
+        
+        h1 { color: #c0392b; border-bottom: 2px solid #c0392b; padding-bottom: 10px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background: #ecf0f1; color: #2c3e50; }
+        
+        .qty-badge {
+            background-color: #c0392b; color: white; padding: 8px 15px;
+            border-radius: 20px; font-weight: bold; font-size: 1.1rem;
+        }
+        
+        .btn-fill {
+            background-color: #27ae60; color: white; border: none;
+            padding: 8px 15px; border-radius: 4px; cursor: pointer;
+            font-weight: bold; transition: background 0.2s;
+        }
+        .btn-fill:hover { background-color: #219150; }
+
+        .btn-refresh {
+            float: right; background: #34495e; color: white; border: none;
+            padding: 10px 20px; cursor: pointer; border-radius: 4px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="/dashboard" class="btn-refresh">← Back to Hub</a>
+    <h1>Manufacturing Queue</h1>
+    
+    <p>Items listed here are missing from orders. Click "Mark Ready" when you have finished making them.</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Description</th>
+                <th>Total Needed</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if items %}
+                {% for item in items %}
+                <tr>
+                    <td><strong>{{ item.sku }}</strong></td>
+                    <td>{{ item.description or 'Unknown Product' }}</td>
+                    <td><span class="qty-badge">{{ item.total_needed }}</span></td>
+                    <td>
+                        <button class="btn-fill" onclick="markReady('{{ item.sku }}')">
+                            ✔ Mark Ready
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 40px; color: #7f8c8d;">
+                        <h3>All clear! No manufacturing needed.</h3>
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    function markReady(sku) {
+        if (!confirm("Is this item ready for QC? It will be removed from this list.")) {
+            return;
+        }
+
+        fetch('/mark_manufactured', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ sku: sku })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                location.reload();
+            } else {
+                alert("Error updating database");
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

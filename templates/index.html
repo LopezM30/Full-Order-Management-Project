@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tackle Shop Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: sans-serif; background: #2c3e50; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .container { text-align: center; color: white; width: 90%; max-width: 800px; }
+        .grid { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+        .card { background: white; padding: 30px; border-radius: 15px; text-decoration: none; color: #333; width: 180px; display: none; transition: transform 0.2s; }
+        .card:hover { transform: scale(1.05); }
+        .card i { font-size: 2.5em; display: block; margin-bottom: 10px; }
+        .logout { margin-top: 30px; display: inline-block; color: #bdc3c7; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 id="welcome">Tackle Shop Portal</h1>
+        <div class="grid">
+            <a href="taker.html" id="btn-writer" class="card">
+                <i>✍️</i><b>Writer</b><br><small>Order Entry</small>
+            </a>
+            
+            <a href="picking.html" id="btn-picking" class="card">
+                <i>🚜</i><b>Picking</b><br><small>Pull Items</small>
+            </a>
+
+            <a href="packing.html" id="btn-packing" class="card">
+                <i>📦</i><b>Packing</b><br><small>QC & Ship</small>
+            </a>
+            
+            <a href="downstock.html" id="btn-downstock" class="card">
+                <i>🛠️</i><b>Downstock</b><br><small>Manufacturing</small>
+            </a>
+        </div>
+        <a href="/api/logout" class="logout">Logout</a>
+    </div>
+
+    <script>
+        const role = localStorage.getItem('role');
+        document.getElementById('welcome').innerText = "Welcome, " + role.toUpperCase();
+
+        // Admin sees everything
+        if (role === 'admin') {
+            document.querySelectorAll('.card').forEach(c => c.style.display = 'block');
+        } else {
+            // Role-specific views
+            if (role === 'writer') document.getElementById('btn-writer').style.display = 'block';
+            if (role === 'picker') document.getElementById('btn-picking').style.display = 'block';
+            if (role === 'packer') document.getElementById('btn-packing').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
