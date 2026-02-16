@@ -2,3 +2,5 @@ flask
 flask-cors
 mysql-connector-python
 python-dotenv
+pandas
+flask-cors
